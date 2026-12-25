@@ -6,30 +6,36 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
 ENV/
 build/
 dist/
 *.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
 
-# Base de datos
+# Base de datos local
 *.db
 *.sqlite
 *.sqlite3
 
-# Datos
-*.json
-*.csv
-!requirements.txt
+# Salidas generadas por el ETL (se regeneran con el pipeline)
+data/output/
+data/synthetic/tickets_demo.csv
+logs/
+automation_log.json
+powerbi_support_data.json
+support_tickets.db
 
-# Logs
-*.log
+# Mantener marcadores de carpetas
+!data/synthetic/.gitkeep
+!data/synthetic/README_DATOS.txt
 
-# IDE
+# IDE / OS
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# OS
 .DS_Store
 Thumbs.db
