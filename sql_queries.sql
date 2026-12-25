@@ -1,5 +1,6 @@
--- Consultas SQL para análisis de soporte TI
--- Compatible con SQL ANSI y PL/SQL básico
+-- Consultas SQL de referencia (SQLite / SQL ANSI) para análisis de soporte TI.
+-- El Data Warehouse formal T-SQL vive en sql/ (esquema estrella dw.*).
+-- Compatible con el esquema legacy "tickets" y, con ajustes de nombres, con fact_tickets.
 
 -- 1. Tickets abiertos por categoría
 SELECT 

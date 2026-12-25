@@ -1,0 +1,106 @@
+-- =============================================================================
+-- Librería de medidas DAX — Soporte TI (portafolio / datos sintéticos)
+-- Tabla sugerida: Medidas
+-- Modelo: estrella fact_tickets + dimensiones dw.*
+-- =============================================================================
+
+-- Tickets en el contexto de filtro actual
+Tickets Totales :=
+COUNTROWS ( fact_tickets )
+
+-- Tickets cerrados / resueltos
+Tickets Cerrados :=
+CALCULATE (
+    COUNTROWS ( fact_tickets ),
+    fact_tickets[estado] IN { "Resuelto", "Cerrado" }
+)
+
+-- Tickets abiertos (backlog operativo)
+Tickets Abiertos :=
+CALCULATE (
+    COUNTROWS ( fact_tickets ),
+    fact_tickets[estado] IN { "Abierto", "En Progreso", "Reabierto" }
+)
+
+-- % Cumplimiento SLA (solo tickets con evaluación de SLA no en blanco)
+% Cumplimiento SLA :=
+VAR Evaluados =
+    CALCULATE (
+        COUNTROWS ( fact_tickets ),
+        NOT ISBLANK ( fact_tickets[sla_cumplido] )
+    )
+VAR Cumplidos =
+    CALCULATE (
+        COUNTROWS ( fact_tickets ),
+        fact_tickets[sla_cumplido] = TRUE ()
+    )
+RETURN
+    DIVIDE ( Cumplidos, Evaluados )
+
+-- MTTR (Horas) — media de tiempo de resolución en tickets cerrados
+MTTR (Horas) :=
+CALCULATE (
+    AVERAGE ( fact_tickets[tiempo_resolucion_horas] ),
+    fact_tickets[estado] IN { "Resuelto", "Cerrado" }
+)
+
+-- Tickets Cerrados MoM % (mes sobre mes calendario dim_fecha)
+Tickets Cerrados MoM % :=
+VAR Actual =
+    [Tickets Cerrados]
+VAR Anterior =
+    CALCULATE (
+        [Tickets Cerrados],
+        DATEADD ( dim_fecha[fecha], -1, MONTH )
+    )
+RETURN
+    DIVIDE ( Actual - Anterior, Anterior )
+
+-- Tasa de Reapertura = reabiertos / (cerrados + reabiertos)
+Tasa de Reapertura :=
+VAR Reabiertos =
+    CALCULATE (
+        COUNTROWS ( fact_tickets ),
+        fact_tickets[es_reapertura] = TRUE ()
+    )
+VAR Cerrados = [Tickets Cerrados]
+RETURN
+    DIVIDE ( Reabiertos, Cerrados + Reabiertos )
+
+-- Backlog > 48h (tickets abiertos con horas_abierto > 48)
+Backlog > 48h :=
+CALCULATE (
+    COUNTROWS ( fact_tickets ),
+    fact_tickets[estado] IN { "Abierto", "En Progreso", "Reabierto" },
+    fact_tickets[horas_abierto] > 48
+)
+
+-- Ranking Agentes por % Cumplimiento SLA (usar en visual de tabla con dim_agente)
+Ranking Agentes :=
+IF (
+    HASONEVALUE ( dim_agente[nombre_agente] ),
+    RANKX (
+        ALL ( dim_agente[nombre_agente] ),
+        [% Cumplimiento SLA],
+        ,
+        DESC,
+        DENSE
+    )
+)
+
+-- -----------------------------------------------------------------------------
+-- Medidas de apoyo (opcionales)
+-- -----------------------------------------------------------------------------
+
+Satisfacción Promedio :=
+AVERAGE ( fact_tickets[satisfaccion_cliente] )
+
+Tickets Creados :=
+COUNTROWS ( fact_tickets )
+
+-- Cerrados usando relación inactiva de fecha de resolución
+Tickets Cerrados Por Fecha Resolución :=
+CALCULATE (
+    [Tickets Cerrados],
+    USERELATIONSHIP ( fact_tickets[fecha_resolucion_sk], dim_fecha[fecha_sk] )
+)
